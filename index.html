@@ -153,7 +153,7 @@ const SUPA='https://aqzzlhfdqbrajgffrabm.supabase.co',KEY='sb_publishable_cmlm5w
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let code='';try{code=localStorage.getItem(CK)||''}catch(e){}
-let D=null,floor='all',filter='all',open=null,busy=false,pick=null;
+let D=null,floor='all',filter='all',open=null,busy=false,pick=null,pend=null;
 const toast=(t,err)=>{const e=$('toast');e.textContent=t;e.classList.toggle('err',!!err);e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2400)};
 const ERR={codigo_incorrecto:'Código incorrecto · 密码错误',sin_desayunos:'No quedan desayunos · 早餐已用完',solo_admin:'Solo recepción · 只有前台可以',habitacion:'Habitación no encontrada',codigo_corto:'Mínimo 4 caracteres · 至少 4 位',codigo_repetido:'No puede ser igual que la otra · 不能和另一个密码一样'};
 async function rpc(fn,args){
@@ -170,7 +170,7 @@ const hm=t=>new Date(t).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-dig
 async function load(silent){
   try{
     const d=await rpc('hne_dz_load',{c:code,d:pick});
-    D=d;setNet(true);render();if(open)renderSheet();return true;
+    if(pend)return true;D=d;setNet(true);render();if(open&&document.activeElement?.id!=='vNote')renderSheet();return true;
   }catch(e){
     if(e.key==='codigo_incorrecto'){logout(true);if(!silent)throw e;return false}
     setNet(false);if(!silent)toast('Sin conexión · 网络错误',1);return false;
@@ -231,11 +231,13 @@ function renderSheet(){
     await act(()=>rpc('hne_dz_use',{c:code,rm:r.room,d:pick}),'Desayuno usado · 已使用');
   };
   if(isAdmin()){
-    let v=r.vouchers,p=r.paid;
-    $('vMinus').onclick=()=>{v=Math.max(0,v-1);$('vVal').textContent=v};$('vPlus').onclick=()=>{v=Math.min(20,v+1);$('vVal').textContent=v};
-    $('tPaid').onclick=()=>{p=true;$('tPaid').setAttribute('aria-pressed',true);$('tUnpaid').setAttribute('aria-pressed',false)};
-    $('tUnpaid').onclick=()=>{p=false;$('tPaid').setAttribute('aria-pressed',false);$('tUnpaid').setAttribute('aria-pressed',true)};
-    $('saveRoom').onclick=()=>act(()=>rpc('hne_dz_set_room',{c:code,rm:r.room,v,p,n:$('vNote').value}),'Guardado · 已保存');
+    // every change is saved right away; polling waits until the save is done
+    const push=()=>{r.note=$('vNote').value;render();renderSheet();clearTimeout(pend);
+      pend=setTimeout(async()=>{try{await rpc('hne_dz_set_room',{c:code,rm:r.room,v:r.vouchers,p:r.paid,n:r.note});toast('Guardado · 已保存')}catch(e){toast(e.message,1)}finally{pend=null;load(true)}},400)};
+    $('vMinus').onclick=()=>{r.vouchers=Math.max(0,r.vouchers-1);push()};$('vPlus').onclick=()=>{r.vouchers=Math.min(20,r.vouchers+1);push()};
+    $('tPaid').onclick=()=>{r.paid=true;push()};$('tUnpaid').onclick=()=>{r.paid=false;push()};
+    $('vNote').onchange=push;
+    $('saveRoom').onclick=push;
     $('unuse').onclick=()=>act(()=>rpc('hne_dz_unuse',{c:code,rm:r.room,d:D.day}),'Uso quitado · 已撤销');
     $('clearRoom').onclick=e=>{if(!e.target.dataset.sure){e.target.dataset.sure=1;e.target.textContent='¿Seguro? Pulsa otra vez · 再按一次';return}
       act(()=>rpc('hne_dz_set_room',{c:code,rm:r.room,v:0,p:false,n:''}),'Habitación vaciada · 已清空')};
@@ -272,7 +274,7 @@ const setPw=(role,id)=>async()=>{const nc=$(id).value.trim().toUpperCase();if(nc
     if(role==='admin'){code=nc;try{localStorage.setItem(CK,nc)}catch(e){}}
     $(id).value='';toast((role==='admin'?'Contraseña de recepción':'Contraseña del comedor')+' cambiada · 已修改: '+nc)}catch(e){toast(e.message,1)}finally{busy=false}};
 $('setC').onclick=setPw('comedor','pwC');$('setA').onclick=setPw('admin','pwA');
-setInterval(()=>{if(code&&!busy&&document.visibilityState==='visible')load(true)},5000);
+setInterval(()=>{if(code&&!busy&&!pend&&document.visibilityState==='visible')load(true)},5000);
 document.addEventListener('visibilitychange',()=>{if(code&&document.visibilityState==='visible')load(true)});
 if(code)load(true).then(ok=>{if(!ok&&!D){$('lock').hidden=false}});else $('lock').hidden=false;
 }
