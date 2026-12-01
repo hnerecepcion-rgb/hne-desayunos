@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#14110e">
+<title>Desayunos · Hotel Nueva Europa</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, fast, readable from a tablet at arm's length
+   IDEA: the breakfast host's key board — one tile per room
+   PICTURE: a wall of room tiles, green paid / red unpaid, ticket dots showing used vs left
+   COLOUR and TYPE: espresso ground, warm cream text, signal green and red, gold accent; Poppins, Playfair for the name
+   LAYOUT: header with today's counts, floor tabs + search, tile grid; bottom sheet for a room */
+:root{color-scheme:dark;--bg:#120f0c;--card:#1d1813;--card2:#251f18;--ink:#f4ebdc;--mute:#a89a88;--line:#352c22;--gold:#d2ae6a;
+--ok:#2f9e5e;--ok2:#1f7a45;--no:#d4483f;--no2:#a8302a;--off:#2a241d}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:radial-gradient(ellipse 90% 40% at 50% 0,#2a1d12,transparent 70%),var(--bg);background-attachment:fixed;color:var(--ink);font:400 15px/1.5 Poppins,system-ui,sans-serif;min-height:100vh;padding-bottom:env(safe-area-inset-bottom)}
+h1,h2{margin:0;font-weight:600}
+button{font:inherit;font-weight:600;color:var(--ink);background:var(--card2);border:1px solid var(--line);border-radius:12px;min-height:44px;padding:0 16px;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+button:disabled{opacity:.4;cursor:not-allowed}
+input{font:inherit;font-size:16px;color:var(--ink);background:#0e0b09;border:1px solid var(--line);border-radius:12px;min-height:46px;padding:8px 12px;width:100%}
+.wrap{max-width:1240px;margin:0 auto;padding:max(14px,env(safe-area-inset-top)) max(4vw,14px) 30px}
+.top{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between;padding:6px 0 14px;border-bottom:1px solid #d2ae6a33}
+.brand{display:flex;align-items:center;gap:12px}.brand h1{font-family:'Playfair Display',serif;font-size:clamp(22px,3vw,30px);background:linear-gradient(180deg,#f4dca4,#c9a45c 60%,#9c7735);-webkit-background-clip:text;background-clip:text;color:transparent}
+.brand small{display:block;color:var(--mute);font-size:13px}
+.who{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.pill{font-size:12px;font-weight:600;padding:4px 10px;border-radius:99px;border:1px solid var(--line);color:var(--mute);white-space:nowrap}
+.pill.gold{background:linear-gradient(180deg,#e6c681,#b88f45);color:#1a120a;border:0}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ok);margin-right:6px}.dot.bad{background:var(--no)}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:16px 0}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.stat span{display:block;color:var(--mute);font-size:12px}.stat b{font-size:clamp(22px,3vw,30px);font-weight:700;line-height:1.15}
+.stat.g b{color:#7fd3a0}.stat.r b{color:#ff8a80}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.tabs{display:flex;gap:4px;padding:4px;background:#0e0b09;border:1px solid var(--line);border-radius:14px;flex-wrap:wrap}
+.tabs button{border:0;background:none;min-height:40px;color:var(--mute);border-radius:10px;padding:0 14px}
+.tabs button[aria-pressed=true]{background:linear-gradient(180deg,#e6c681,#b88f45);color:#1a120a}
+.search{flex:1 1 180px;max-width:260px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px}
+.floorh{grid-column:1/-1;color:var(--gold);font-size:13px;font-weight:600;margin:10px 0 0;letter-spacing:.04em}
+.room{position:relative;aspect-ratio:1;border-radius:14px;border:0;padding:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:#fff;box-shadow:0 6px 14px #0006,inset 0 1px 0 #ffffff26}
+.room .n{font-size:clamp(20px,2.6vw,26px);font-weight:700;letter-spacing:.02em}
+.room .c{font-size:13px;font-weight:600;opacity:.95}
+.room .tk{display:flex;gap:3px;flex-wrap:wrap;justify-content:center;max-width:90%}.room .tk i{width:9px;height:9px;border-radius:2px;background:#fff}.room .tk i.u{background:#ffffff40}
+.room.paid{background:linear-gradient(160deg,var(--ok),var(--ok2))}
+.room.unpaid{background:linear-gradient(160deg,var(--no),var(--no2))}
+.room.none{background:var(--off);color:#8f8172;box-shadow:inset 0 0 0 1px var(--line)}
+.room.done{filter:saturate(.35) brightness(.75)}
+.room.done::after{content:"✓";position:absolute;top:6px;right:9px;font-size:16px}
+.room .nt{position:absolute;top:6px;left:8px;width:8px;height:8px;border-radius:50%;background:var(--gold)}
+.legend{display:flex;gap:16px;flex-wrap:wrap;color:var(--mute);font-size:13px;margin-top:16px}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:4px;margin-right:6px;vertical-align:-2px}
+.empty{color:var(--mute);padding:30px 0;text-align:center}
+/* sheet */
+.veil{position:fixed;inset:0;background:#000a;display:flex;align-items:flex-end;justify-content:center;z-index:20}
+.sheet{width:min(560px,100%);max-height:92vh;overflow:auto;background:linear-gradient(180deg,#221a13,#17120d);border:1px solid #d2ae6a44;border-bottom:0;border-radius:22px 22px 0 0;padding:20px 20px calc(20px + env(safe-area-inset-bottom))}
+@media(min-width:700px){.veil{align-items:center}.sheet{border-radius:22px;border-bottom:1px solid #d2ae6a44}}
+.sh{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.sh h2{font-size:36px;font-weight:700}
+.status{font-size:13px;font-weight:700;padding:5px 12px;border-radius:99px}
+.status.ok{background:#2f9e5e33;color:#7fd3a0;border:1px solid #2f9e5e88}.status.no{background:#d4483f33;color:#ff8a80;border:1px solid #d4483f88}.status.off{color:var(--mute);border:1px solid var(--line)}
+.tickets{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px;margin:18px 0}
+.ticket{position:relative;border-radius:12px;padding:12px;min-height:74px;display:flex;flex-direction:column;justify-content:center;background:linear-gradient(135deg,#f0d290,#c99d50);color:#1a120a;font-weight:600}
+.ticket small{font-weight:500;font-size:12px;opacity:.8}
+.ticket::before,.ticket::after{content:"";position:absolute;top:50%;width:14px;height:14px;border-radius:50%;background:#1b150f;transform:translateY(-50%)}.ticket::before{left:-7px}.ticket::after{right:-7px}
+.ticket.used{background:#2a231c;color:#8f8172;text-decoration:none;box-shadow:inset 0 0 0 1px var(--line)}
+.big{width:100%;min-height:60px;font-size:18px;border:0;background:linear-gradient(180deg,#e6c681,#b88f45);color:#1a120a;border-radius:14px}
+.warn{background:#d4483f22;border:1px solid #d4483f66;color:#ffb4ad;border-radius:12px;padding:10px 12px;font-size:14px;margin-bottom:12px}
+.note{background:#d2ae6a1a;border:1px solid #d2ae6a44;border-radius:12px;padding:10px 12px;font-size:14px;margin-bottom:12px}
+.adm{margin-top:20px;padding-top:16px;border-top:1px dashed var(--line)}
+.adm h3{margin:0 0 10px;font-size:14px;color:var(--gold)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.step{display:flex;align-items:center;gap:6px}.step b{min-width:40px;text-align:center;font-size:22px}
+.step button{width:48px;padding:0;font-size:22px}
+.tog{display:grid;grid-template-columns:1fr 1fr;gap:6px;flex:1}
+.tog button[aria-pressed=true].p{background:var(--ok);border-color:var(--ok)}.tog button[aria-pressed=true].u{background:var(--no);border-color:var(--no)}
+.danger{color:#ff8a80;border-color:#d4483f66}
+.log{font-size:13px;color:var(--mute);margin-top:8px}
+.lock{min-height:100vh;display:grid;place-items:center;padding:20px}
+.lock .box{width:min(380px,100%);background:linear-gradient(180deg,#221a13,#17120d);border:1px solid #d2ae6a44;border-radius:22px;padding:28px;text-align:center}
+.lock h1{font-family:'Playfair Display',serif;font-size:28px;background:linear-gradient(180deg,#f4dca4,#c9a45c 60%,#9c7735);-webkit-background-clip:text;background-clip:text;color:transparent}
+.lock input{text-align:center;letter-spacing:.2em;font-size:22px;text-transform:uppercase;margin:18px 0 12px}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:linear-gradient(180deg,#e6c681,#b88f45);color:#1a120a;font-weight:600;padding:10px 18px;border-radius:12px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:30}
+.toast.on{opacity:1}.toast.err{background:var(--no);color:#fff}
+[hidden]{display:none!important}
+.admpanel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-top:18px}
+.pw{display:grid;grid-template-columns:150px minmax(0,1fr) auto;gap:8px;align-items:center;margin-top:8px}.pw label{color:var(--mute);font-size:14px}.pw input{text-transform:uppercase;letter-spacing:.1em}
+@media(max-width:600px){.pw{grid-template-columns:minmax(0,1fr) auto}.pw label{grid-column:1/-1}}
+textarea{font:inherit;font-size:15px;width:100%;min-height:70px;color:var(--ink);background:#0e0b09;border:1px solid var(--line);border-radius:12px;padding:10px}
+@media(max-width:600px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.grid{grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:8px}.search{max-width:none}}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+</style>
+</head>
+<body>
+<div id="lock" class="lock" hidden>
+  <form class="box" id="lockForm">
+    <h1>Desayunos</h1>
+    <div style="color:var(--mute);font-size:14px;margin-top:4px">Hotel Nueva Europa · 早餐厅</div>
+    <input id="code" autocomplete="off" autocapitalize="characters" placeholder="Código · 密码" aria-label="Código de acceso">
+    <button class="big" type="submit">Entrar · 进入</button>
+    <div id="lockErr" style="color:#ff8a80;font-size:14px;margin-top:10px" role="alert"></div>
+  </form>
+</div>
+
+<div id="app" class="wrap" hidden>
+  <header class="top">
+    <div class="brand"><svg width="38" height="38" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18.5" fill="none" stroke="#d2ae6a"/><path d="M11 23h18a9 9 0 0 1-18 0z" fill="#d2ae6a"/><path d="M29 24h2.5a2.5 2.5 0 0 1 0 5H28" fill="none" stroke="#d2ae6a" stroke-width="1.5"/><path d="M16 12c0 2 2 2 2 4M21 11c0 2 2 2 2 4" stroke="#d2ae6a" stroke-width="1.3" fill="none" stroke-linecap="round"/></svg>
+      <div><h1>Desayunos</h1><small id="dayTxt"></small></div></div>
+    <div class="who">
+      <span class="pill" id="net"><span class="dot"></span>En línea</span>
+      <span class="pill gold" id="roleTxt"></span>
+      <input type="date" id="day" hidden style="width:auto;min-height:40px">
+      <button id="logout">Salir</button>
+    </div>
+  </header>
+
+  <section class="stats" aria-label="Resumen del día">
+    <div class="stat"><span>Desayunos hoy · 今日早餐</span><b id="sTot">0</b></div>
+    <div class="stat g"><span>Usados · 已用</span><b id="sUsed">0</b></div>
+    <div class="stat"><span>Quedan · 剩余</span><b id="sLeft">0</b></div>
+    <div class="stat r"><span>Sin pagar · 未付</span><b id="sUnpaid">0</b></div>
+  </section>
+
+  <div class="bar">
+    <div class="tabs" id="floors"></div>
+    <div class="tabs" id="filters"></div>
+    <input class="search" id="q" inputmode="numeric" placeholder="Buscar habitación · 搜索房号" aria-label="Buscar habitación">
+  </div>
+  <div id="grid" class="grid"></div>
+  <div class="legend"><span><i style="background:var(--ok)"></i>Pagado · 已付</span><span><i style="background:var(--no)"></i>No pagado · 未付</span><span><i style="background:var(--off);box-shadow:inset 0 0 0 1px var(--line)"></i>Sin desayuno · 无早餐</span><span>✓ Todo usado · 已用完</span></div>
+
+  <section class="admpanel" id="admPanel" hidden>
+    <h2 style="font-size:16px;margin-bottom:8px">Habitaciones · 房间管理</h2>
+    <div style="color:var(--mute);font-size:13px;margin-bottom:8px">Añadir habitaciones: escribe números separados por comas o espacios (ej. 8126, 8127).</div>
+    <textarea id="newRooms" placeholder="8126, 8127"></textarea>
+    <div class="row"><button id="addRooms">Añadir · 添加</button><button id="resetDay" class="danger">Vaciar todas las habitaciones · 全部清空</button></div>
+    <h2 style="font-size:16px;margin:22px 0 8px">Contraseñas · 修改密码</h2>
+    <div style="color:var(--mute);font-size:13px;margin-bottom:8px">Mínimo 4 caracteres. Al cambiarla, los otros dispositivos tendrán que entrar con la nueva. · 至少 4 位，改了以后其他设备要用新密码重新登录。</div>
+    <div class="pw"><label for="pwC">Comedor · 早餐厅</label><input id="pwC" autocomplete="off" autocapitalize="characters" placeholder="Nueva contraseña"><button id="setC">Cambiar · 修改</button></div>
+    <div class="pw"><label for="pwA">Recepción · 前台</label><input id="pwA" autocomplete="off" autocapitalize="characters" placeholder="Nueva contraseña"><button id="setA">Cambiar · 修改</button></div>
+  </section>
+</div>
+
+<div id="veil" class="veil" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="shN"></div></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const SUPA='https://aqzzlhfdqbrajgffrabm.supabase.co',KEY='sb_publishable_cmlm5wrqD_TbwF4t6FDEGw_FPRDreO4',CK='hne-desayunos-code';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let code='';try{code=localStorage.getItem(CK)||''}catch(e){}
+let D=null,floor='all',filter='all',open=null,busy=false,pick=null;
+const toast=(t,err)=>{const e=$('toast');e.textContent=t;e.classList.toggle('err',!!err);e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2400)};
+const ERR={codigo_incorrecto:'Código incorrecto · 密码错误',sin_desayunos:'No quedan desayunos · 早餐已用完',solo_admin:'Solo recepción · 只有前台可以',habitacion:'Habitación no encontrada',codigo_corto:'Mínimo 4 caracteres · 至少 4 位',codigo_repetido:'No puede ser igual que la otra · 不能和另一个密码一样'};
+async function rpc(fn,args){
+  const r=await fetch(`${SUPA}/rest/v1/rpc/${fn}`,{method:'POST',headers:{'Content-Type':'application/json',apikey:KEY,Authorization:'Bearer '+KEY},body:JSON.stringify(args)});
+  const t=await r.text();let j=null;try{j=t?JSON.parse(t):null}catch(e){}
+  if(!r.ok){const m=(j&&j.message)||'error';const k=Object.keys(ERR).find(x=>m.includes(x));const e=new Error(k?ERR[k]:m);e.key=k;throw e}
+  return j;
+}
+const isAdmin=()=>D&&D.role==='admin';
+const usesOf=rm=>D.uses.filter(u=>u.room===rm);
+const fmtDay=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'})};
+const hm=t=>new Date(t).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});
+
+async function load(silent){
+  try{
+    const d=await rpc('hne_dz_load',{c:code,d:pick});
+    D=d;setNet(true);render();if(open)renderSheet();return true;
+  }catch(e){
+    if(e.key==='codigo_incorrecto'){logout(true);if(!silent)throw e;return false}
+    setNet(false);if(!silent)toast('Sin conexión · 网络错误',1);return false;
+  }
+}
+function setNet(ok){$('net').innerHTML=`<span class="dot ${ok?'':'bad'}"></span>${ok?'En línea':'Sin conexión'}`}
+
+function render(){
+  $('lock').hidden=true;$('app').hidden=false;
+  $('roleTxt').textContent=isAdmin()?'Recepción · 前台':'Comedor · 早餐厅';
+  $('dayTxt').textContent=fmtDay(D.day)+(D.day!==D.today?' (no es hoy)':'');
+  $('day').hidden=!isAdmin();if(isAdmin())$('day').value=D.day;
+  $('admPanel').hidden=!isAdmin();
+  const rooms=D.rooms;
+  const tot=rooms.reduce((a,r)=>a+r.vouchers,0),used=D.uses.length;
+  $('sTot').textContent=tot;$('sUsed').textContent=used;$('sLeft').textContent=Math.max(0,tot-used);
+  $('sUnpaid').textContent=rooms.filter(r=>r.vouchers>0&&!r.paid).length;
+  const floors=[...new Set(rooms.map(r=>r.floor))].sort();
+  $('floors').innerHTML=[['all','Todas · 全部'],...floors.map(f=>[String(f),f+'ª planta'])].map(([k,l])=>`<button aria-pressed="${floor===k}" data-floor="${k}">${l}</button>`).join('');
+  $('filters').innerHTML=[['all','Todas'],['bf','Con desayuno'],['left','Pendientes'],['unpaid','Sin pagar']].map(([k,l])=>`<button aria-pressed="${filter===k}" data-filter="${k}">${l}</button>`).join('');
+  const q=$('q').value.trim();
+  let list=rooms.filter(r=>(floor==='all'||String(r.floor)===floor)&&(!q||r.room.includes(q)));
+  if(filter==='bf')list=list.filter(r=>r.vouchers>0);
+  if(filter==='left')list=list.filter(r=>r.vouchers>usesOf(r.room).length);
+  if(filter==='unpaid')list=list.filter(r=>r.vouchers>0&&!r.paid);
+  let h='',lastF=null;
+  for(const r of list){
+    if(floor==='all'&&!q&&r.floor!==lastF){h+=`<div class="floorh">${r.floor}ª planta · ${r.floor}楼</div>`;lastF=r.floor}
+    const u=usesOf(r.room).length,cls=r.vouchers===0?'none':r.paid?'paid':'unpaid',done=r.vouchers>0&&u>=r.vouchers;
+    const tk=r.vouchers>0?`<span class="tk">${Array.from({length:Math.min(r.vouchers,10)},(_,i)=>`<i class="${i<u?'u':''}"></i>`).join('')}</span>`:'';
+    h+=`<button class="room ${cls} ${done?'done':''}" data-room="${esc(r.room)}" aria-label="Habitación ${esc(r.room)}, ${u} de ${r.vouchers} desayunos">${r.note?'<span class="nt"></span>':''}<span class="n">${esc(r.room)}</span><span class="c">${r.vouchers?u+' / '+r.vouchers:'—'}</span>${tk}</button>`;
+  }
+  $('grid').innerHTML=h||'<div class="empty">No hay habitaciones · 没有房间</div>';
+}
+
+function renderSheet(){
+  const r=D.rooms.find(x=>x.room===open);if(!r){closeSheet();return}
+  const us=usesOf(r.room),u=us.length,left=Math.max(0,r.vouchers-u);
+  const st=r.vouchers===0?'<span class="status off">Sin desayuno · 无早餐</span>':r.paid?'<span class="status ok">Pagado · 已付</span>':'<span class="status no">No pagado · 未付</span>';
+  let t='';for(let i=0;i<r.vouchers;i++){const x=us[i];t+=x?`<div class="ticket used">Usado · 已用<small>${hm(x.at)}${isAdmin()&&x.role==='admin'?' · recepción':''}</small></div>`:`<div class="ticket">Disponible · 可用<small>Desayuno ${i+1}</small></div>`}
+  const s=$('sheet');
+  s.innerHTML=`<div class="sh"><h2 id="shN">${esc(r.room)}</h2>${st}</div>
+  ${r.note?`<div class="note" style="margin-top:12px">${esc(r.note)}</div>`:''}
+  ${r.vouchers>0&&!r.paid?'<div class="warn" style="margin-top:12px">Desayuno no pagado — avisar a recepción · 早餐未付，请通知前台</div>':''}
+  ${r.vouchers?`<div class="tickets">${t}</div>`:'<p style="color:var(--mute)">Esta habitación no tiene desayuno hoy. · 这个房间今天没有早餐。</p>'}
+  ${r.vouchers?`<button class="big" id="use" ${left?'':'disabled'}>${left?`Usar 1 desayuno · 使用 1 张 <span style="opacity:.7">(quedan ${left})</span>`:'Todo usado · 已用完'}</button>`:''}
+  ${isAdmin()?`<div class="adm"><h3>Recepción · 前台</h3>
+    <div class="row"><span style="flex:1">Desayunos por día · 每天早餐</span><div class="step"><button id="vMinus" aria-label="Menos">−</button><b id="vVal">${r.vouchers}</b><button id="vPlus" aria-label="Más">+</button></div></div>
+    <div class="row"><div class="tog"><button class="p" id="tPaid" aria-pressed="${r.paid}">Pagado · 已付</button><button class="u" id="tUnpaid" aria-pressed="${!r.paid}">No pagado · 未付</button></div></div>
+    <div class="row"><input id="vNote" maxlength="200" value="${esc(r.note)}" placeholder="Nota (ej. sin gluten) · 备注"></div>
+    <div class="row"><button class="big" id="saveRoom" style="flex:1">Guardar · 保存</button></div>
+    <div class="row"><button id="unuse" ${u?'':'disabled'}>Quitar 1 uso · 撤销一次</button><button id="clearRoom" class="danger">Vaciar (salida) · 退房清空</button><button id="delRoom" class="danger">Borrar habitación</button></div>
+  </div>`:'<p class="log">Para corregir un error, avisa a recepción. · 用错了请通知前台修改。</p>'}
+  <div class="row" style="justify-content:flex-end"><button id="close">Cerrar · 关闭</button></div>`;
+  $('close').onclick=closeSheet;
+  if($('use'))$('use').onclick=async e=>{
+    if(!r.paid&&!e.target.dataset.sure){e.target.dataset.sure=1;e.target.innerHTML='No pagado: pulsa otra vez para confirmar · 未付，再按一次确认';return}
+    await act(()=>rpc('hne_dz_use',{c:code,rm:r.room,d:pick}),'Desayuno usado · 已使用');
+  };
+  if(isAdmin()){
+    let v=r.vouchers,p=r.paid;
+    $('vMinus').onclick=()=>{v=Math.max(0,v-1);$('vVal').textContent=v};$('vPlus').onclick=()=>{v=Math.min(20,v+1);$('vVal').textContent=v};
+    $('tPaid').onclick=()=>{p=true;$('tPaid').setAttribute('aria-pressed',true);$('tUnpaid').setAttribute('aria-pressed',false)};
+    $('tUnpaid').onclick=()=>{p=false;$('tPaid').setAttribute('aria-pressed',false);$('tUnpaid').setAttribute('aria-pressed',true)};
+    $('saveRoom').onclick=()=>act(()=>rpc('hne_dz_set_room',{c:code,rm:r.room,v,p,n:$('vNote').value}),'Guardado · 已保存');
+    $('unuse').onclick=()=>act(()=>rpc('hne_dz_unuse',{c:code,rm:r.room,d:D.day}),'Uso quitado · 已撤销');
+    $('clearRoom').onclick=e=>{if(!e.target.dataset.sure){e.target.dataset.sure=1;e.target.textContent='¿Seguro? Pulsa otra vez · 再按一次';return}
+      act(()=>rpc('hne_dz_set_room',{c:code,rm:r.room,v:0,p:false,n:''}),'Habitación vaciada · 已清空')};
+    $('delRoom').onclick=e=>{if(!e.target.dataset.sure){e.target.dataset.sure=1;e.target.textContent='¿Borrar '+r.room+'? Pulsa otra vez';return}
+      act(()=>rpc('hne_dz_del_room',{c:code,rm:r.room}),'Habitación borrada').then(closeSheet)};
+  }
+}
+async function act(fn,ok){if(busy)return;busy=true;try{await fn();toast(ok);await load(true)}catch(e){toast(e.message,1);await load(true)}finally{busy=false}}
+function openSheet(rm){open=rm;$('veil').hidden=false;renderSheet();setTimeout(()=>{const b=$('use')||$('close');b&&b.focus()},30)}
+function closeSheet(){open=null;$('veil').hidden=true}
+function logout(silent){code='';try{localStorage.removeItem(CK)}catch(e){}D=null;closeSheet();$('app').hidden=true;$('lock').hidden=false;$('code').value='';if(!silent)$('code').focus()}
+
+document.addEventListener('click',e=>{
+  const rm=e.target.closest('[data-room]');if(rm){openSheet(rm.dataset.room);return}
+  const f=e.target.closest('[data-floor]');if(f){floor=f.dataset.floor;render();return}
+  const fl=e.target.closest('[data-filter]');if(fl){filter=fl.dataset.filter;render();return}
+});
+$('veil').addEventListener('click',e=>{if(e.target===$('veil'))closeSheet()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&open)closeSheet()});
+$('q').addEventListener('input',()=>{render();const q=$('q').value.trim();const m=D&&D.rooms.filter(r=>r.room===q);if(m&&m.length===1)openSheet(q)});
+$('logout').onclick=()=>logout();
+$('day').onchange=e=>{pick=e.target.value||null;load()};
+$('lockForm').addEventListener('submit',async e=>{e.preventDefault();const c=$('code').value.trim().toUpperCase();if(!c)return;
+  code=c;$('lockErr').textContent='';
+  try{await load(false);try{localStorage.setItem(CK,c)}catch(e){}}catch(err){$('lockErr').textContent=err.message;code=''}});
+$('addRooms').onclick=()=>{const list=$('newRooms').value.split(/[\s,;]+/).map(s=>s.trim()).filter(Boolean);if(!list.length)return;
+  act(()=>rpc('hne_dz_add_rooms',{c:code,rms:list}),'Habitaciones añadidas · 已添加').then(()=>$('newRooms').value='')};
+$('resetDay').onclick=async e=>{if(!e.target.dataset.sure){e.target.dataset.sure=1;e.target.textContent='¿Vaciar TODAS? Pulsa otra vez · 再按一次';return}
+  e.target.dataset.sure='';e.target.textContent='Vaciar todas las habitaciones · 全部清空';
+  await act(async()=>{for(const r of D.rooms.filter(x=>x.vouchers||x.paid||x.note))await rpc('hne_dz_set_room',{c:code,rm:r.room,v:0,p:false,n:''})},'Todas vaciadas · 已全部清空')};
+
+const setPw=(role,id)=>async()=>{const nc=$(id).value.trim().toUpperCase();if(nc.length<4){toast(ERR.codigo_corto,1);return}
+  if(busy)return;busy=true;try{await rpc('hne_dz_set_code',{c:code,r:role,nc});
+    if(role==='admin'){code=nc;try{localStorage.setItem(CK,nc)}catch(e){}}
+    $(id).value='';toast((role==='admin'?'Contraseña de recepción':'Contraseña del comedor')+' cambiada · 已修改: '+nc)}catch(e){toast(e.message,1)}finally{busy=false}};
+$('setC').onclick=setPw('comedor','pwC');$('setA').onclick=setPw('admin','pwA');
+setInterval(()=>{if(code&&!busy&&document.visibilityState==='visible')load(true)},5000);
+document.addEventListener('visibilitychange',()=>{if(code&&document.visibilityState==='visible')load(true)});
+if(code)load(true).then(ok=>{if(!ok&&!D){$('lock').hidden=false}});else $('lock').hidden=false;
+}
+</script>
+</body>
+</html>
